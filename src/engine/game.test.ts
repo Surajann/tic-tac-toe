@@ -11,8 +11,10 @@ describe('winLine', () => {
   it('mendeteksi kolom dan diagonal', () => {
     const column: Board = ['O', 'X', null, 'O', 'X', null, 'O', null, 'X']
     const diagonal: Board = ['X', 'O', null, 'O', 'X', null, null, null, 'X']
+    const antiDiagonal: Board = [null, null, 'X', null, 'X', null, 'X', null, null]
     expect(winLine(column)).toEqual([0, 3, 6])
     expect(winLine(diagonal)).toEqual([0, 4, 8])
+    expect(winLine(antiDiagonal)).toEqual([2, 4, 6])
   })
 
   it('mengembalikan null saat belum ada pemenang', () => {

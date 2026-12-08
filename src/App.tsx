@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { applyMove, emptyBoard, legalMoves, winLine } from './engine/game'
 import { chooseMove } from './engine/minimax'
 import type { Difficulty } from './engine/minimax'
-import { Board } from './components/Board'
+import { Board, cellLabel } from './components/Board'
 
 const DIFFICULTIES: { value: Difficulty; label: string }[] = [
   { value: 'mudah', label: 'Mudah' },
@@ -14,6 +14,7 @@ const DIFFICULTIES: { value: Difficulty; label: string }[] = [
 export default function App(): ReactElement {
   const [board, setBoard] = useState(emptyBoard)
   const [difficulty, setDifficulty] = useState<Difficulty>('sulit')
+  const [announcement, setAnnouncement] = useState('')
 
   const line = winLine(board)
   const finished = line !== null || legalMoves(board).length === 0
@@ -28,10 +29,19 @@ export default function App(): ReactElement {
   const play = (index: number) => {
     if (finished || board[index] !== null) return
     let next = applyMove(board, index, 'X')
+    let message = `Kamu memilih ${cellLabel(index)}.`
     if (!winLine(next) && legalMoves(next).length > 0) {
-      next = applyMove(next, chooseMove(next, 'O', difficulty), 'O')
+      const reply = chooseMove(next, 'O', difficulty)
+      next = applyMove(next, reply, 'O')
+      message += ` AI memilih ${cellLabel(reply)}.`
     }
     setBoard(next)
+    setAnnouncement(message)
+  }
+
+  const restart = () => {
+    setBoard(emptyBoard)
+    setAnnouncement('')
   }
 
   return (
@@ -48,6 +58,7 @@ export default function App(): ReactElement {
           <span className="app__status-text" key={status}>
             {status}
           </span>
+          <span className="sr-only">{announcement}</span>
         </p>
         <Board board={board} line={line} disabled={finished} onPlay={play} />
         <fieldset className="levels">
@@ -65,7 +76,7 @@ export default function App(): ReactElement {
             </label>
           ))}
         </fieldset>
-        <button type="button" className="button" onClick={() => setBoard(emptyBoard)}>
+        <button type="button" className="button" onClick={restart}>
           Main lagi
         </button>
       </main>

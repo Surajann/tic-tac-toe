@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, emptyBoard, legalMoves, winner } from './game'
+import { applyMove, emptyBoard, legalMoves } from './game'
 import { bestMoves, chooseMove } from './minimax'
 import type { Board } from './game'
 
@@ -40,7 +40,7 @@ describe('chooseMove per level', () => {
 
   it('sedang blunder saat rng >= 0.5 dan optimal saat rng < 0.5', () => {
     expect(chooseMove(xThreat, 'X', 'sedang', sequence(0.9, 0.99))).toBe(8)
-    expect(chooseMove(xThreat, 'X', 'sedang', sequence(0.1, 0.99))).toBe(2)
+    expect(chooseMove(xThreat, 'X', 'sedang', sequence(0.3, 0.99))).toBe(2)
   })
 
   it('sulit selalu optimal', () => {
@@ -49,23 +49,42 @@ describe('chooseMove per level', () => {
 })
 
 describe('level sulit tidak terkalahkan', () => {
-  const rng = () => 0
+  // Tabel terpisah dari implementasi: kalau satu garis hilang dari WIN_LINES,
+  // minimax dan pemeriksaan bawaan ikut buta, jadi tes ini tidak boleh memakainya.
+  const LINES = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+  ]
+
+  const winnerOf = (board: Board) => {
+    for (const [a, b, c] of LINES) {
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a]
+    }
+    return null
+  }
 
   const explore = (board: Board) => {
-    expect(winner(board)).not.toBe('X')
-    if (winner(board) || legalMoves(board).length === 0) return
+    expect(winnerOf(board)).not.toBe('X')
+    if (winnerOf(board) || legalMoves(board).length === 0) return
     for (const move of legalMoves(board)) {
       const afterHuman = applyMove(board, move, 'X')
-      expect(winner(afterHuman)).not.toBe('X')
-      if (winner(afterHuman) || legalMoves(afterHuman).length === 0) continue
-      const reply = chooseMove(afterHuman, 'O', 'sulit', rng)
-      const afterAi = applyMove(afterHuman, reply, 'O')
-      expect(winner(afterAi)).not.toBe('X')
-      explore(afterAi)
+      expect(winnerOf(afterHuman)).not.toBe('X')
+      if (winnerOf(afterHuman) || legalMoves(afterHuman).length === 0) continue
+      for (const reply of bestMoves(afterHuman, 'O')) {
+        const afterAi = applyMove(afterHuman, reply, 'O')
+        expect(winnerOf(afterAi)).not.toBe('X')
+        explore(afterAi)
+      }
     }
   }
 
-  it('semua strategi manusia berakhir seri atau kalah', () => {
+  it('semua strategi manusia dan semua balasan optimal berakhir seri atau kalah', () => {
     explore(emptyBoard)
   })
 })
